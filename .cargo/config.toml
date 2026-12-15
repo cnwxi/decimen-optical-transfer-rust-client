@@ -1,0 +1,4 @@
+[target.x86_64-pc-windows-msvc]
+# The Windows release is a standalone folder and must not require a separately
+# installed Visual C++ Redistributable just to enter main().
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -775,12 +775,27 @@ fn media_type_for(path: &Path) -> &'static str {
     }
 }
 
-fn main() -> eframe::Result<()> {
+fn startup_error(error: &str) {
+    let log = std::env::temp_dir().join("decimen-sender-startup-error.log");
+    let report = format!("Decimen sender could not start:\n{error}\n");
+    let _ = std::fs::write(&log, &report);
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Decimen sender — startup error")
+        .set_description(format!(
+            "Decimen sender could not start.\n\n{error}\n\nDiagnostic report: {}",
+            log.display()
+        ))
+        .show();
+}
+
+fn run() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1180.0, 760.0])
             .with_min_inner_size([900.0, 620.0])
             .with_title("Decimen Optical Transfer — Native Sender"),
+        renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
     eframe::run_native(
@@ -788,4 +803,10 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| Ok(Box::new(SenderApp::new(cc)))),
     )
+}
+
+fn main() {
+    if let Err(error) = run() {
+        startup_error(&error.to_string());
+    }
 }
