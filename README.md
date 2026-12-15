@@ -131,9 +131,27 @@ cargo run -p xtask -- bundle --target x86_64-unknown-linux-gnu
 - `aarch64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-GitHub Actions 会在对应平台的原生 Runner 上执行构建，并将完整发行目录上传为
-Artifact。目前只在 macOS arm64 上进行了本机运行验证；Windows 和 Linux 的
-构建任务已经配置，但尚未实际跑过 CI。
+GitHub Actions 会在对应平台的原生 Runner 上执行构建，将完整发行目录按平台打包，
+并发布到 GitHub Release。目前只在 macOS arm64 上进行了本机运行验证；Windows
+和 Linux 的构建任务已经配置，但尚未实际跑过 CI。
+
+## 发布版本
+
+发布标签必须与根目录 `Cargo.toml` 中的 workspace 版本一致。例如版本为
+`26.12.15` 时，提交版本号和 `Cargo.lock` 后推送 `v26.12.15` 标签：
+
+```bash
+git tag v26.12.15
+git push origin v26.12.15
+```
+
+标签会触发四个平台的构建，并创建或更新对应的 GitHub Release。也可以在
+Actions 中手动运行 `build-and-release-native-senders`：标签留空时，会从所选
+提交的 `Cargo.toml` 读取版本并生成标签（例如 `26.12.15` 对应
+`v26.12.15`）；标签尚不存在时，构建成功后会在该提交上自动创建标签和
+Release。填写已有标签则可以重新构建和替换该版本的发行包；标签已指向其他提交
+时会停止发布。普通分支推送不会触发发布；带预发布后缀的标签（例如
+`v26.12.15-rc.1`）会创建预发布版本。
 
 ## 当前功能边界
 

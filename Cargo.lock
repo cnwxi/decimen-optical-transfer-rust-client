@@ -628,7 +628,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "decimen-cli"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "anyhow",
  "decimen-core",
@@ -638,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-core"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "flate2",
  "sha2",
@@ -646,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-ffmpeg"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "anyhow",
  "sha2",
@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-qr"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "decimen-core",
  "qrcodegen",
@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-sender"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "decimen-core",
  "decimen-ffmpeg",
@@ -3932,7 +3932,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "26.12.15"
 dependencies = [
  "anyhow",
  "decimen-ffmpeg",

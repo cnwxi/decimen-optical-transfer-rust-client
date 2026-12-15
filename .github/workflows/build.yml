@@ -1,12 +1,71 @@
-name: build-native-senders
+name: build-and-release-native-senders
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag; leave empty to use v plus the Cargo version
+        required: false
+        default: ""
+        type: string
   push:
-    branches: [main]
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Verify release tag matches Cargo version
+        id: version
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+          PUSHED_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "decimen-sender") | .version')"
+          expected_tag="v${version}"
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              release_tag="$PUSHED_TAG"
+              ;;
+            workflow_dispatch)
+              release_tag="${REQUESTED_TAG:-$expected_tag}"
+              ;;
+            *)
+              echo "::error::Unsupported workflow event: $GITHUB_EVENT_NAME"
+              exit 1
+              ;;
+          esac
+          if [ "$release_tag" != "$expected_tag" ]; then
+            echo "::error::Release tag '$release_tag' must match workspace version '$expected_tag' in Cargo.toml"
+            exit 1
+          fi
+          commit="$(git rev-parse HEAD)"
+          tag_ref="refs/tags/${release_tag}"
+          tag_refs="$(git ls-remote origin "refs/tags/${release_tag}*")"
+          tag_commit="$(printf '%s\n' "$tag_refs" | awk -v ref="${tag_ref}^{}" '$2 == ref { print $1 }' | head -n 1)"
+          if [ -z "$tag_commit" ]; then
+            tag_commit="$(printf '%s\n' "$tag_refs" | awk -v ref="$tag_ref" '$2 == ref { print $1 }' | head -n 1)"
+          fi
+          if [ -n "$tag_commit" ] && [ "$tag_commit" != "$commit" ]; then
+            echo "::error::Tag '$release_tag' already points to $tag_commit, not $commit. Enter the existing tag explicitly or change the Cargo version."
+            exit 1
+          fi
+          echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +81,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -33,8 +94,70 @@ jobs:
         run: cargo build --release -p decimen-sender --target ${{ matrix.target }}
       - name: Assemble release folder
         run: cargo run -p xtask -- bundle --target ${{ matrix.target }}
+      - name: Package release archive
+        if: runner.os != 'Windows'
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p dist/release
+          tar -czf "dist/release/decimen-sender-${RELEASE_TAG}-${TARGET}.tar.gz" \
+            -C "dist/${TARGET}" .
+      - name: Package release archive
+        if: runner.os == 'Windows'
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          $archive = "dist/release/decimen-sender-{0}-{1}.zip" -f $env:RELEASE_TAG, $env:TARGET
+          Compress-Archive -Path "dist/$env:TARGET/*" -DestinationPath $archive
       - uses: actions/upload-artifact@v4
         with:
-          name: decimen-sender-${{ matrix.target }}
-          path: dist/${{ matrix.target }}
+          name: release-${{ matrix.target }}
+          path: dist/release/*
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    concurrency:
+      group: release-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: release-*
+          merge-multiple: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          set -euo pipefail
+          matching_tags="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG")"
+          tag_object_sha="$(printf '%s' "$matching_tags" | jq -r --arg ref "refs/tags/$RELEASE_TAG" '.[] | select(.ref == $ref) | .object.sha' | head -n 1)"
+          if [ -n "$tag_object_sha" ]; then
+            tag_commit="$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)"
+            if [ "$tag_commit" != "$RELEASE_COMMIT" ]; then
+              echo "::error::Tag '$RELEASE_TAG' points to $tag_commit, not the built commit $RELEASE_COMMIT"
+              exit 1
+            fi
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GH_REPO" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber --repo "$GH_REPO"
+            gh release edit "$RELEASE_TAG" --draft=false --repo "$GH_REPO"
+          else
+            release_flags=(--target "$RELEASE_COMMIT" --title "decimen-sender $RELEASE_TAG" --generate-notes)
+            case "$RELEASE_TAG" in
+              *-*) release_flags+=(--prerelease) ;;
+            esac
+            gh release create "$RELEASE_TAG" release-assets/* \
+              "${release_flags[@]}" --repo "$GH_REPO"
+          fi
 
