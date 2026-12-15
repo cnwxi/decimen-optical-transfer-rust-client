@@ -23,39 +23,40 @@ pub struct ReleaseAsset {
     pub archive: Archive,
 }
 
-// Fixed, checksum-addressed GPL builds. Martin-Riedl publishes content-addressed
-// macOS snapshots; BtbN publishes immutable dated release tags. None of these
-// builds enable --enable-nonfree. Builds never consult the system PATH: xtask
-// verifies the archive, extracts it, and packaging places this executable next
-// to the app.
+// Fixed, checksum-addressed GPL builds mirrored into this repository's own
+// prerelease. The original Martin-Riedl and BtbN provider archives are copied
+// byte-for-byte, so CI no longer depends on third-party URLs staying online.
+// None of these builds enable --enable-nonfree. Builds never consult the
+// system PATH: xtask verifies the archive, extracts it, and packaging places
+// this executable next to the app.
 pub const RELEASE_ASSETS: &[ReleaseAsset] = &[
     ReleaseAsset {
         target: "aarch64-apple-darwin",
-        url: "https://ffmpeg.martin-riedl.de/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffmpeg.zip",
+        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-macos-arm64.zip",
         sha256: "15a432b28852067691481a9a91ecac3fba741c19cc00eff99fcf8a8135a85d20",
         archive: Archive::ZipExecutable,
     },
     ReleaseAsset {
         target: "x86_64-apple-darwin",
-        url: "https://ffmpeg.martin-riedl.de/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffmpeg.zip",
+        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-macos-x64.zip",
         sha256: "6f0736d424b7426f8cbb7bba5c5448d94c976c138c669593b1f40ba534ed192f",
         archive: Archive::ZipExecutable,
     },
     ReleaseAsset {
         target: "x86_64-unknown-linux-gnu",
-        url: "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-N-129980-g60a52807d7-linux64-gpl.tar.xz",
+        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-linux-x64.tar.xz",
         sha256: "3feb3aa28724fea2ddf200dd51e578606d8d453b5585129cf59fc78fabbd3854",
         archive: Archive::TarXz,
     },
     ReleaseAsset {
         target: "aarch64-unknown-linux-gnu",
-        url: "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-N-129980-g60a52807d7-linuxarm64-gpl.tar.xz",
+        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-linux-arm64.tar.xz",
         sha256: "9156eb6d9d7fc749bdc3deb9e9db5b7434c5beee5fee8bd7b9c8a06c951c815c",
         archive: Archive::TarXz,
     },
     ReleaseAsset {
         target: "x86_64-pc-windows-msvc",
-        url: "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-N-129980-g60a52807d7-win64-gpl.zip",
+        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-windows-x64.zip",
         sha256: "c161229e3f27315f0749fb5e88ecf9f7773c713cf3c62a8228e56e57c75707c0",
         archive: Archive::ZipExecutable,
     },

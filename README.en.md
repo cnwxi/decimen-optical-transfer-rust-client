@@ -41,6 +41,10 @@ cargo run -p decimen-sender
 its SHA-256, extracts the executable to `vendor/ffmpeg/<arch>/`, and checks
 that it is FFmpeg without `--enable-nonfree`.
 
+CI downloads mirrored archives from this repository's `ffmpeg-builds-1`
+prerelease rather than relying on third-party provider URLs staying online.
+Each mirror is byte-for-byte identical to its pinned upstream snapshot.
+
 To inspect the bundled executable:
 
 ```bash

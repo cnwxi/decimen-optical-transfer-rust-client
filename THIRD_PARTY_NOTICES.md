@@ -13,7 +13,9 @@ platform fonts.
 
 ## FFmpeg and x264
 
-Release bundles contain a standalone FFmpeg executable obtained from:
+Release bundles contain a standalone FFmpeg executable mirrored byte-for-byte
+in this repository's `ffmpeg-builds-1` prerelease. The original provider
+snapshots are:
 
 - macOS arm64: `ffmpeg.martin-riedl.de`, snapshot
   `N-129895-g2e35c08f41`

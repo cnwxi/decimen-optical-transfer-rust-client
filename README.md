@@ -38,6 +38,9 @@ cargo run -p decimen-sender
 将可执行文件解压到 `vendor/ffmpeg/<arch>/`，并确认它是没有启用
 `--enable-nonfree` 的 FFmpeg。
 
+CI 下载的是本仓库 Release `ffmpeg-builds-1` 中的镜像归档，不依赖上游第三方
+下载地址长期可用。镜像与原提供商的固定快照逐字节一致。
+
 检查已经准备好的内嵌 FFmpeg：
 
 ```bash
