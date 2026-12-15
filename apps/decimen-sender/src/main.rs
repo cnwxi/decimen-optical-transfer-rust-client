@@ -790,12 +790,17 @@ fn startup_error(error: &str) {
 }
 
 fn run() -> eframe::Result<()> {
+    let mut wgpu_options = eframe::egui_wgpu::WgpuConfiguration::default();
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut wgpu_options.wgpu_setup {
+        setup.native_adapter_selector = Some(Arc::new(select_wgpu_adapter));
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1180.0, 760.0])
             .with_min_inner_size([900.0, 620.0])
             .with_title("Decimen Optical Transfer — Native Sender"),
         renderer: eframe::Renderer::Wgpu,
+        wgpu_options,
         ..Default::default()
     };
     eframe::run_native(
@@ -803,6 +808,42 @@ fn run() -> eframe::Result<()> {
         options,
         Box::new(|cc| Ok(Box::new(SenderApp::new(cc)))),
     )
+}
+
+fn select_wgpu_adapter(
+    adapters: &[eframe::wgpu::Adapter],
+    surface: Option<&eframe::wgpu::Surface<'_>>,
+) -> Result<eframe::wgpu::Adapter, String> {
+    use eframe::wgpu::DeviceType;
+
+    adapters
+        .iter()
+        .filter(|adapter| surface.is_none_or(|surface| adapter.is_surface_supported(surface)))
+        .min_by_key(|adapter| match adapter.get_info().device_type {
+            DeviceType::DiscreteGpu => 0,
+            DeviceType::IntegratedGpu => 1,
+            DeviceType::VirtualGpu => 2,
+            DeviceType::Cpu => 3, // WARP/DX12 software fallback
+            DeviceType::Other => 4,
+        })
+        .cloned()
+        .ok_or_else(|| {
+            if adapters.is_empty() {
+                "no graphics adapter was enumerated".to_owned()
+            } else {
+                let found: Vec<_> = adapters
+                    .iter()
+                    .map(|adapter| {
+                        let info = adapter.get_info();
+                        format!("{} ({:?}, {:?})", info.name, info.backend, info.device_type)
+                    })
+                    .collect();
+                format!(
+                    "no surface-compatible graphics adapter; found: {}",
+                    found.join(", ")
+                )
+            }
+        })
 }
 
 fn main() {

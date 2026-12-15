@@ -628,7 +628,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "decimen-cli"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "anyhow",
  "decimen-core",
@@ -638,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-core"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "flate2",
  "sha2",
@@ -646,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-ffmpeg"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "anyhow",
  "sha2",
@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-qr"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "decimen-core",
  "qrcodegen",
@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "decimen-sender"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "decimen-core",
  "decimen-ffmpeg",
@@ -671,6 +671,7 @@ dependencies = [
  "eframe",
  "rfd",
  "tempfile",
+ "wgpu",
 ]
 
 [[package]]
@@ -1326,6 +1327,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b2bbed164dd10ed526c2e4fe3e721ca4a71c61730e5aafac6844b417b3227058"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "gpu-allocator"
+version = "0.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c151a2a5ef800297b4e79efa4f4bec035c5f51d5ae587287c9b952bdf734cacd"
+dependencies = [
+ "log",
+ "presser",
+ "thiserror 1.0.69",
+ "windows",
 ]
 
 [[package]]
@@ -2354,6 +2367,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "presser"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2453,6 +2472,12 @@ checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
 dependencies = [
  "getrandom 0.3.4",
 ]
+
+[[package]]
+name = "range-alloc"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08"
 
 [[package]]
 name = "raw-window-handle"
@@ -3530,6 +3555,7 @@ dependencies = [
  "android_system_properties",
  "arrayvec",
  "ash",
+ "bit-set",
  "bitflags 2.13.2",
  "block",
  "bytemuck",
@@ -3538,6 +3564,7 @@ dependencies = [
  "glow",
  "glutin_wgl_sys",
  "gpu-alloc",
+ "gpu-allocator",
  "gpu-descriptor",
  "js-sys",
  "khronos-egl",
@@ -3552,6 +3579,7 @@ dependencies = [
  "ordered-float",
  "parking_lot",
  "profiling",
+ "range-alloc",
  "raw-window-handle",
  "renderdoc-sys",
  "rustc-hash 1.1.0",
@@ -3561,6 +3589,7 @@ dependencies = [
  "web-sys",
  "wgpu-types",
  "windows",
+ "windows-core",
 ]
 
 [[package]]
@@ -3935,7 +3964,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "26.12.15-1"
+version = "26.12.15-2"
 dependencies = [
  "anyhow",
  "decimen-ffmpeg",
