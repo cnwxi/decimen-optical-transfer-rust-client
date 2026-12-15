@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/decimen-core",
+  "crates/decimen-qr",
+  "crates/decimen-ffmpeg",
+  "apps/decimen-sender",
+  "apps/decimen-cli",
+  "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+rust-version = "1.88"
+
+[workspace.dependencies]
+anyhow = "1.0"
+flate2 = "1.1"
+sha2 = "0.10"
+qrcodegen = "1.8"
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+

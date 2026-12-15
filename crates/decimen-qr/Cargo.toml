@@ -1,0 +1,13 @@
+[package]
+name = "decimen-qr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+decimen-core = { path = "../decimen-core" }
+qrcodegen.workspace = true
+
+[dev-dependencies]
+rqrr = "0.11"
+

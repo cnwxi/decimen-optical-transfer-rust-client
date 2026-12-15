@@ -1,0 +1,7 @@
+/target/
+/vendor/ffmpeg/**/ffmpeg
+/vendor/ffmpeg/**/ffmpeg.exe
+/dist/
+*.mp4
+*.webm
+

@@ -1,0 +1,16 @@
+[package]
+name = "decimen-sender"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+decimen-core = { path = "../../crates/decimen-core" }
+decimen-ffmpeg = { path = "../../crates/decimen-ffmpeg" }
+decimen-qr = { path = "../../crates/decimen-qr" }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+rfd = "0.15"
+
+[dev-dependencies]
+tempfile = "3.20"
+

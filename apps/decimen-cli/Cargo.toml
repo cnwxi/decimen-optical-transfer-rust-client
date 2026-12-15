@@ -1,0 +1,12 @@
+[package]
+name = "decimen-cli"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+decimen-core = { path = "../../crates/decimen-core" }
+decimen-ffmpeg = { path = "../../crates/decimen-ffmpeg" }
+decimen-qr = { path = "../../crates/decimen-qr" }
+

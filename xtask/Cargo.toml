@@ -1,0 +1,16 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+decimen-ffmpeg = { path = "../crates/decimen-ffmpeg" }
+flate2.workspace = true
+sha2.workspace = true
+ureq.workspace = true
+tar = "0.4"
+xz2 = "0.1"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+

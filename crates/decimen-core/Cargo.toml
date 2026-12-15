@@ -1,0 +1,10 @@
+[package]
+name = "decimen-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+flate2.workspace = true
+sha2.workspace = true
+

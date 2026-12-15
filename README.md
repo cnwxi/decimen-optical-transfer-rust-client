@@ -1,0 +1,144 @@
+**简体中文** | [English](README.en.md)
+
+# Decimen Optical Transfer — Rust 原生发送端
+
+这是一个只实现发送端的原生桌面应用，兼容原版
+`decimen-optical-transfer` 浏览器接收端。应用不依赖 WebView，运行时不需要网络。
+
+当前原生版本已经实现：
+
+- v3 协议帧头和 DCF2 文件容器；
+- 与原 TypeScript 发送端一致的 systematic-carousel XOR fountain 码流；
+- 固定掩码、byte mode 的 QR 生成和整数倍栅格化；
+- 使用 `egui` 的原生桌面界面和实时二维码显示；
+- 内嵌 Noto Sans SC 中文字体，不依赖各平台是否安装中文字体；
+- 与原版一致的 1、2、4、6 码布局：实时模式错开刷新各个码面，视频模式把整组码写入同一个视频帧；
+- 通过固定版本、带 SHA-256 校验的 FFmpeg 离线生成 MP4；
+- 用于集成验证和自动化处理的原生命令行工具。
+
+接收端不在本项目范围内。你可以让未经修改的原版 Decimen 网页接收端扫描原生实时窗口，或者扫描 Rust 生成的 MP4。
+
+## 环境要求
+
+- Rust 1.88 或更高版本；
+- `eframe` 在当前平台需要的构建工具；
+- 只有执行 `fetch-ffmpeg` 或构建发行包时需要网络。
+
+应用不会搜索系统 `PATH`，也不会调用外部安装的 FFmpeg。
+
+## 在 macOS 上运行
+
+```bash
+cd /Users/xavier/Codes/personal/decimen-optical-transfer-rust-client
+cargo run -p xtask -- fetch-ffmpeg
+cargo run -p decimen-sender
+```
+
+`fetch-ffmpeg` 会识别当前平台，下载固定版本的归档，检查归档的 SHA-256，
+将可执行文件解压到 `vendor/ffmpeg/<arch>/`，并确认它是没有启用
+`--enable-nonfree` 的 FFmpeg。
+
+检查已经准备好的内嵌 FFmpeg：
+
+```bash
+cargo run -p xtask -- doctor
+```
+
+## 不使用 GUI 生成 MP4
+
+```bash
+cargo run -p decimen-cli -- video \
+  /path/to/input.bin /tmp/input.decimen.mp4 \
+  --frame-bytes 2953 --scale 4 --fps 10 --cycles 2 --grid 4 --ecc L
+```
+
+原生编码器直接生成完整 QR 帧，将原始 RGBA 像素通过管道送入内嵌 FFmpeg。
+它不需要等待视频实际播放那么长时间。
+
+## 实时模式与视频模式
+
+1. 在原生窗口中选择文件。
+2. 选择“实时二维码”或“离线生成 MP4”。
+3. 设置每帧字节数、QR 纠错级别、二维码布局和帧率。
+4. 开始实时显示；或者在视频模式下选择输出位置并生成 MP4。
+
+实时二维码在后台线程中生成，使用有界队列与界面线程解耦。性能不足时，
+窗口会保留上一张完整二维码，不会显示生成了一半的画面。
+
+实时模式使用与原版相同的“显示大小”设置，二维码由窗口按可用空间缩放。
+“像素/模块”只属于文件导出，用来控制写入视频的模块分辨率。
+
+离线视频模式将完整帧直接送入内嵌 FFmpeg。macOS 上使用 Martin-Riedl
+固定快照，Linux 和 Windows 使用 BtbN 的固定日期构建。发行打包时，FFmpeg
+与发送端程序放在同一目录。
+
+## 与原网页版的兼容性
+
+兼容性测试直接使用原 TypeScript 实现产生的数据，而不只是在 Rust 编解码器
+之间互测：
+
+- systematic 帧和 repair 帧的 v3 线格式 SHA-256 向量；
+- DCF2 容器的逐字节哈希；
+- 容器解包后的 SHA-256 校验；
+- 使用独立解码器验证 QR 栅格可以解码。
+
+原生检查命令：
+
+```bash
+cargo test -p decimen-core -p decimen-qr
+cargo check --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+当前 macOS arm64 本机已经完成：
+
+- 原生 GUI 构建和启动；
+- 协议向量、容器及 QR 测试；
+- 使用内嵌 FFmpeg 实际生成 MP4；
+- 使用内嵌 FFmpeg 重新读取生成的全部视频帧；
+- 发行目录打包和打包后启动。
+
+## 构建发行目录
+
+```bash
+cargo build --release -p decimen-sender
+cargo run -p xtask -- bundle
+```
+
+输出位于 `dist/<target>/`，包含：
+
+- 原生发送端可执行文件；
+- 与它同目录的固定版本 FFmpeg；
+- README；
+- 许可证和第三方声明。
+
+为其他目标平台准备：
+
+```bash
+cargo run -p xtask -- fetch-ffmpeg --target x86_64-unknown-linux-gnu
+cargo build --release -p decimen-sender --target x86_64-unknown-linux-gnu
+cargo run -p xtask -- bundle --target x86_64-unknown-linux-gnu
+```
+
+支持的发行目标：
+
+- `aarch64-apple-darwin`
+- `x86_64-apple-darwin`
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-pc-windows-msvc`
+
+GitHub Actions 会在对应平台的原生 Runner 上执行构建，并将完整发行目录上传为
+Artifact。目前只在 macOS arm64 上进行了本机运行验证；Windows 和 Linux 的
+构建任务已经配置，但尚未实际跑过 CI。
+
+## 当前功能边界
+
+- 当前支持文件传输；文本片段构造和系统分享面板尚未实现。
+- MP4 使用 H.264 全关键帧模式（`-g 1`、CRF 12），以减少帧间压缩对不断变化的
+  QR 模块的影响。因此文件会比普通动态视频大。
+- macOS 目前输出可直接运行的目录，尚未签名和封装为 `.app`；Windows 安装器、
+  代码签名和 Linux 发行包也需要后续发布工程处理。
+
+分发二进制前，请同时阅读 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
