@@ -36,7 +36,7 @@ jobs:
           PUSHED_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          version="$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "decimen-sender") | .version')"
+          version="$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "decimen-sender") | .version')"
           expected_tag="v${version}"
           case "$GITHUB_EVENT_NAME" in
             push)
@@ -99,15 +99,15 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev
       - name: Protocol compatibility tests
-        run: cargo test -p decimen-core -p decimen-qr
+        run: cargo test --locked -p decimen-core -p decimen-qr
       - name: Fetch pinned FFmpeg
-        run: cargo run -p xtask -- fetch-ffmpeg --target ${{ matrix.target }}
+        run: cargo run --locked -p xtask -- fetch-ffmpeg --target ${{ matrix.target }}
       - name: Test pinned FFmpeg with the Rust sender
-        run: cargo run -p decimen-cli -- video README.md test.mp4 --cycles 1
+        run: cargo run --locked -p decimen-cli -- video README.md test.mp4 --cycles 1
       - name: Build native sender
-        run: cargo build --release -p decimen-sender --target ${{ matrix.target }}
+        run: cargo build --locked --release -p decimen-sender --target ${{ matrix.target }}
       - name: Assemble release folder
-        run: cargo run -p xtask -- bundle --target ${{ matrix.target }}
+        run: cargo run --locked -p xtask -- bundle --target ${{ matrix.target }}
       - name: Package release archive
         if: runner.os != 'Windows'
         env:
