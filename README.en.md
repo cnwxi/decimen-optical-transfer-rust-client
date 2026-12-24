@@ -12,7 +12,7 @@ The first native milestone provides:
 - the same systematic-carousel XOR fountain stream as the TypeScript sender;
 - fixed-mask, byte-mode QR generation and integer rasterization;
 - a native `egui` desktop window for live QR display;
-- an embedded Noto Sans SC font so Chinese labels render identically on every platform;
+- system Chinese fonts via egui-cjk-font 0.2 adapted for egui 0.38.1;
 - the original 1, 2, 4 and 6-code layouts: live mode staggers cell updates, while
   video mode tiles the complete group into each video frame;
 - offline MP4 generation through a pinned, checksum-verified FFmpeg executable;
@@ -23,8 +23,10 @@ receiver at either the native live window or the generated MP4.
 
 ## Requirements
 
-- Rust 1.88 or newer
+- Rust 1.95 or newer
 - platform build tools required by `eframe`
+- a Chinese font such as Microsoft YaHei, PingFang SC or Noto Sans CJK SC
+- on Debian/Ubuntu, install `fonts-noto-cjk` for Chinese text and `libfontconfig1-dev libfreetype6-dev` for development
 - network access **only while running `fetch-ffmpeg` or building a release**
 
 The application does not search `PATH` and does not use a system FFmpeg.
@@ -38,12 +40,14 @@ cargo run -p decimen-sender
 ```
 
 `fetch-ffmpeg` selects the host target, downloads the pinned archive, verifies
-its SHA-256, extracts the executable to `vendor/ffmpeg/<arch>/`, and checks
+its SHA-256, extracts the executable to `vendor/ffmpeg/ffmpeg-builds-2/<target>/`, and checks
 that it is FFmpeg without `--enable-nonfree`.
 
-CI downloads mirrored archives from this repository's `ffmpeg-builds-1`
-prerelease rather than relying on third-party provider URLs staying online.
-Each mirror is byte-for-byte identical to its pinned upstream snapshot.
+Client CI downloads minimal FFmpeg 9.0.3 binaries from [ffmpeg-builds-2](https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/tag/ffmpeg-builds-2).
+This build encodes raw RGBA frames as H.264 MP4. To rebuild, run the
+`Build minimal FFmpeg` workflow. Publish verified binaries, sources, build script and
+license under a new prerelease tag, then update the version, tag and SHA-256
+digests in `crates/decimen-ffmpeg/src/lib.rs`.
 
 To inspect the bundled executable:
 
@@ -136,8 +140,8 @@ Supported release targets are:
 - `aarch64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-The GitHub Actions workflow builds each target on its native runner and uploads
-the bundled folder as an artifact.
+FFmpeg covers all five targets. Client CI builds four, excluding Linux arm64.
+Select `verify_only` on a manual run to test packaging without creating a tag or release.
 
 ## Current fidelity and limits
 

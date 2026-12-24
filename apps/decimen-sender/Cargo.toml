@@ -2,6 +2,7 @@
 name = "decimen-sender"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
@@ -11,14 +12,6 @@ decimen-qr = { path = "../../crates/decimen-qr" }
 # WGPU uses Metal on macOS and DX12/Vulkan on Windows instead of requiring a
 # desktop OpenGL driver. This matters on Windows Remote Desktop, VMs and
 # machines that only ship Microsoft's OpenGL 1.1 software implementation.
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "wgpu", "wayland", "x11"] }
+eframe = { version = "=0.38.1", default-features = false, features = ["default_fonts", "wgpu", "wayland", "x11"] }
 rfd = "0.15"
-
-[target.'cfg(windows)'.dependencies]
-# eframe 0.31 enables wgpu's metal/webgpu features but not dx12. Without this
-# explicit feature Windows cannot see any hardware or WARP adapter.
-wgpu = { version = "24.0.5", default-features = false, features = ["dx12"] }
-
-[dev-dependencies]
-tempfile = "3.20"
-
+egui-cjk-font = "0.2"

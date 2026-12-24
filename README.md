@@ -11,7 +11,7 @@
 - 与原 TypeScript 发送端一致的 systematic-carousel XOR fountain 码流；
 - 固定掩码、byte mode 的 QR 生成和整数倍栅格化；
 - 使用 `egui` 的原生桌面界面和实时二维码显示；
-- 内嵌 Noto Sans SC 中文字体，不依赖各平台是否安装中文字体；
+- 通过适配 egui 0.38.1 的 egui-cjk-font 0.2 加载系统中文字体；
 - 与原版一致的 1、2、4、6 码布局：实时模式错开刷新各个码面，视频模式把整组码写入同一个视频帧；
 - 通过固定版本、带 SHA-256 校验的 FFmpeg 离线生成 MP4；
 - 用于集成验证和自动化处理的原生命令行工具。
@@ -20,8 +20,9 @@
 
 ## 环境要求
 
-- Rust 1.88 或更高版本；
+- Rust 1.95 或更高版本；
 - `eframe` 在当前平台需要的构建工具；
+- 系统需有中文字体，如微软雅黑、苹方或 Noto Sans CJK SC。Debian/Ubuntu 可用 `sudo apt install fonts-noto-cjk` 安装，编译时还需 `libfontconfig1-dev libfreetype6-dev`；
 - 只有执行 `fetch-ffmpeg` 或构建发行包时需要网络。
 
 应用不会搜索系统 `PATH`，也不会调用外部安装的 FFmpeg。
@@ -35,11 +36,13 @@ cargo run -p decimen-sender
 ```
 
 `fetch-ffmpeg` 会识别当前平台，下载固定版本的归档，检查归档的 SHA-256，
-将可执行文件解压到 `vendor/ffmpeg/<arch>/`，并确认它是没有启用
+将可执行文件解压到 `vendor/ffmpeg/ffmpeg-builds-2/<target>/`，并确认它是没有启用
 `--enable-nonfree` 的 FFmpeg。
 
-CI 下载的是本仓库 Release `ffmpeg-builds-1` 中的镜像归档，不依赖上游第三方
-下载地址长期可用。镜像与原提供商的固定快照逐字节一致。
+客户端 CI 直接下载 [ffmpeg-builds-2](https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/tag/ffmpeg-builds-2)
+中的精简版 FFmpeg 9.0.3。该版本仅用于将 RGBA 帧编码为 H.264 MP4。
+如需重新编译，可手动运行 `Build minimal FFmpeg` 工作流。将经过测试的二进制归档、对应源码、构建脚本和许可证发布到新预发布标签后，更新
+`crates/decimen-ffmpeg/src/lib.rs` 中的版本、标签和 SHA-256。
 
 检查已经准备好的内嵌 FFmpeg：
 
@@ -71,9 +74,7 @@ cargo run -p decimen-cli -- video \
 实时模式使用与原版相同的“显示大小”设置，二维码由窗口按可用空间缩放。
 “像素/模块”只属于文件导出，用来控制写入视频的模块分辨率。
 
-离线视频模式将完整帧直接送入内嵌 FFmpeg。macOS 上使用 Martin-Riedl
-固定快照，Linux 和 Windows 使用 BtbN 的固定日期构建。发行打包时，FFmpeg
-与发送端程序放在同一目录。
+发行包中的 FFmpeg 与发送端位于同一目录，解压后请将两者放在一起。
 
 ## 如何接收文件
 
@@ -114,7 +115,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 - 原生 GUI 构建和启动；
 - 协议向量、容器及 QR 测试；
 - 使用内嵌 FFmpeg 实际生成 MP4；
-- 使用内嵌 FFmpeg 重新读取生成的全部视频帧；
+- 使用完整版 FFmpeg 验证导出的视频帧；
 - 发行目录打包和打包后启动。
 
 ## 构建发行目录
@@ -147,9 +148,8 @@ cargo run -p xtask -- bundle --target x86_64-unknown-linux-gnu
 - `aarch64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-GitHub Actions 会在对应平台的原生 Runner 上执行构建，将完整发行目录按平台打包，
-并发布到 GitHub Release。目前只在 macOS arm64 上进行了本机运行验证；Windows
-和 Linux 的构建任务已经配置，但尚未实际跑过 CI。
+FFmpeg 提供以上五个目标的构建。客户端发布工作流构建其中的四个目标，不含 Linux arm64。
+在手动运行时勾选 `verify_only` 即可仅构建和测试，跳过标签创建和发布。
 
 ## 发布版本
 

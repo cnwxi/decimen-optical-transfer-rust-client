@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["vendor/egui-cjk-font"]
 members = [
   "crates/decimen-core",
   "crates/decimen-qr",
@@ -13,7 +14,7 @@ members = [
 version = "26.12.15-2"
 edition = "2024"
 license = "AGPL-3.0-or-later"
-rust-version = "1.88"
+rust-version = "1.95"
 
 [workspace.dependencies]
 anyhow = "1.0"
@@ -23,7 +24,12 @@ qrcodegen = "1.8"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 
 [profile.release]
-lto = "thin"
+lto = "fat"
+opt-level = "s"
 codegen-units = 1
 strip = true
 
+
+# Upstream 0.2.0 targets egui 0.34 and skips non-CJK system locales.
+[patch.crates-io]
+egui-cjk-font = { path = "vendor/egui-cjk-font" }

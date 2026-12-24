@@ -4,12 +4,11 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use decimen_ffmpeg::{
-    Archive, FFMPEG_VERSION, RELEASE_ASSETS, bundled_candidates, host_target, release_asset,
+    FFMPEG_BUILD, FFMPEG_VERSION, RELEASE_ASSETS, bundled_candidates, host_target, release_asset,
     verify_ffmpeg,
 };
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
-use zip::ZipArchive;
 
 fn workspace_root() -> Result<PathBuf> {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -27,22 +26,17 @@ fn executable_name(target: &str) -> &'static str {
 }
 
 fn binary_dir(root: &Path, target: &str) -> PathBuf {
-    let arch = target.split('-').next().unwrap();
-    root.join("vendor/ffmpeg").join(arch)
+    root.join("vendor/ffmpeg").join(FFMPEG_BUILD).join(target)
 }
 
 fn fetch_one(target: &str) -> Result<PathBuf> {
     let asset = release_asset(target)
         .ok_or_else(|| anyhow!("no pinned FFmpeg asset for target {target}"))?;
-    if asset.sha256 == "PENDING" {
-        bail!(
-            "the SHA-256 for {} has not been added to RELEASE_ASSETS",
-            asset.url
-        );
-    }
-    let url = asset.url;
+    let url = asset.url();
     eprintln!("fetching FFmpeg {FFMPEG_VERSION}: {url}");
-    let response = ureq::get(url).call().context("downloading pinned FFmpeg")?;
+    let response = ureq::get(&url)
+        .call()
+        .context("downloading pinned FFmpeg")?;
     let mut compressed = Vec::new();
     response
         .into_reader()
@@ -57,53 +51,9 @@ fn fetch_one(target: &str) -> Result<PathBuf> {
     }
 
     let mut unpacked = Vec::new();
-    match asset.archive {
-        Archive::GzipExecutable => {
-            GzDecoder::new(Cursor::new(compressed))
-                .read_to_end(&mut unpacked)
-                .context("decompressing FFmpeg")?;
-        }
-        Archive::ZipExecutable => {
-            let mut zip = ZipArchive::new(Cursor::new(compressed)).context("opening FFmpeg zip")?;
-            let wanted = executable_name(target);
-            let mut found = false;
-            for index in 0..zip.len() {
-                let mut entry = zip.by_index(index)?;
-                if !entry.is_file() {
-                    continue;
-                }
-                let name = entry.name().replace('\\', "/");
-                if name == wanted || name.ends_with(&format!("/{wanted}")) {
-                    entry.read_to_end(&mut unpacked)?;
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                bail!("FFmpeg zip did not contain {wanted}");
-            }
-        }
-        Archive::TarXz => {
-            let decoder = xz2::read::XzDecoder::new(Cursor::new(compressed));
-            let mut archive = tar::Archive::new(decoder);
-            let wanted = executable_name(target);
-            let mut found = false;
-            for entry in archive.entries()? {
-                let mut entry = entry?;
-                let path = entry.path()?.to_string_lossy().replace('\\', "/");
-                if entry.header().entry_type().is_file()
-                    && (path == wanted || path.ends_with(&format!("/{wanted}")))
-                {
-                    entry.read_to_end(&mut unpacked)?;
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                bail!("FFmpeg tar archive did not contain {wanted}");
-            }
-        }
-    }
+    GzDecoder::new(Cursor::new(compressed))
+        .read_to_end(&mut unpacked)
+        .context("decompressing FFmpeg")?;
     let root = workspace_root()?;
     let dir = binary_dir(&root, target);
     fs::create_dir_all(&dir)?;
@@ -157,12 +107,16 @@ fn bundle(target: &str) -> Result<()> {
     fs::copy(root.join("README.md"), output.join("README.md"))?;
     fs::copy(root.join("LICENSE"), output.join("LICENSE"))?;
     fs::copy(
-        root.join("assets/fonts/OFL.txt"),
-        output.join("LICENSE-NotoSansSC.txt"),
+        root.join("licenses/FFmpeg-GPL-2.0.txt"),
+        output.join("LICENSE-FFmpeg.txt"),
     )?;
     fs::copy(
         root.join("THIRD_PARTY_NOTICES.md"),
         output.join("THIRD_PARTY_NOTICES.md"),
+    )?;
+    fs::copy(
+        root.join("vendor/egui-cjk-font/LICENSE-MIT"),
+        output.join("LICENSE-egui-cjk-font.txt"),
     )?;
     eprintln!(
         "bundled native sender and fixed FFmpeg {FFMPEG_VERSION} in {}",
@@ -193,18 +147,11 @@ fn main() -> Result<()> {
     let target = target_arg()?;
     match command.as_str() {
         "fetch-ffmpeg" => {
-            if target == host_target()? {
-                fetch_one(&target)?;
-            } else {
-                for asset in RELEASE_ASSETS {
-                    let _ = asset;
-                }
-                fetch_one(&target)?;
-            }
+            fetch_one(&target)?;
         }
         "list-ffmpeg" => {
             for asset in RELEASE_ASSETS {
-                println!("{:<28} {} {}", asset.target, asset.sha256, asset.url);
+                println!("{:<28} {} {}", asset.target, asset.sha256, asset.url());
             }
         }
         "bundle" => bundle(&target)?,

@@ -1,0 +1,61 @@
+name: Build minimal FFmpeg
+on:
+  push:
+    branches: ['build/ffmpeg-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y nasm pkg-config
+      - if: runner.os == 'macOS'
+        run: |
+          command -v pkg-config || brew install pkgconf
+          if [ "$(uname -m)" = x86_64 ]; then command -v nasm || brew install nasm; fi
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            make diffutils curl tar gzip xz nasm
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf
+      - if: runner.os != 'Windows'
+        run: mkdir build && cd build && bash ../scripts/build-ffmpeg.sh
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: mkdir build && cd build && bash ../scripts/build-ffmpeg.sh
+      - shell: bash
+        run: gzip -9c build/prefix/bin/ffmpeg* > build/ffmpeg-${{ matrix.target }}.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: build/ffmpeg-*.gz
+          if-no-files-found: error
+      - if: matrix.target == 'x86_64-unknown-linux-gnu'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sources
+          path: |
+            build/ffmpeg.tar.xz
+            build/x264.tar.gz
+            build/GPL-2.0.txt

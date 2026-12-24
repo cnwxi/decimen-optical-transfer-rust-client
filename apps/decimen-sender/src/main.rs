@@ -19,24 +19,7 @@ const LIVE_FPS: &[usize] = &[10, 15, 20, 30, 55, 60];
 const EXPORT_FPS: &[usize] = &[5, 10, 15, 30, 60];
 const LIVE_RASTER_SCALE: usize = 8;
 
-fn install_fonts(ctx: &egui::Context) {
-    let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert(
-        "noto_sans_sc".to_owned(),
-        egui::FontData::from_static(include_bytes!(
-            "../../../assets/fonts/NotoSansSC-Regular.ttf"
-        ))
-        .into(),
-    );
-    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-        fonts
-            .families
-            .entry(family)
-            .or_default()
-            .insert(0, "noto_sans_sc".to_owned());
-    }
-    ctx.set_fonts(fonts);
-}
+mod fonts;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Delivery {
@@ -119,7 +102,7 @@ struct SenderApp {
 
 impl SenderApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        install_fonts(&cc.egui_ctx);
+        fonts::install(&cc.egui_ctx);
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
         let ffmpeg = match bundled_ffmpeg().and_then(|path| {
             let version = verify_ffmpeg(&path)?;
@@ -601,7 +584,7 @@ impl SenderApp {
             return;
         };
         let max = ui.available_size() - Vec2::new(16.0, 16.0);
-        let texture_size = texture.size_vec2();
+        let texture_size = texture.resolution_vec2();
         let display_limit = self.settings.display_size as f32;
         let ratio = (max.x / texture_size.x)
             .min(max.y / texture_size.y)
@@ -623,7 +606,7 @@ impl SenderApp {
 }
 
 impl eframe::App for SenderApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_live(ctx);
         self.poll_video();
         if self.live.is_some() {
@@ -632,11 +615,13 @@ impl eframe::App for SenderApp {
         if self.video.is_some() {
             ctx.request_repaint_after(Duration::from_millis(50));
         }
+    }
 
-        egui::SidePanel::left("controls")
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::Panel::left("controls")
             .resizable(true)
-            .default_width(310.0)
-            .show(ctx, |ui| {
+            .default_size(310.0)
+            .show(ui, |ui| {
                 ui.heading("Decimen 原生发送端");
                 ui.label("兼容原版 decimen-optical-transfer 接收端 · 协议 v3");
                 ui.add_space(8.0);
@@ -726,7 +711,7 @@ impl eframe::App for SenderApp {
                 }
             });
 
-        egui::CentralPanel::default().show(ctx, |ui| match self.settings.delivery {
+        egui::CentralPanel::default().show(ui, |ui| match self.settings.delivery {
             Delivery::Live => self.ui_live(ui),
             Delivery::Video => {
                 ui.vertical_centered(|ui| {

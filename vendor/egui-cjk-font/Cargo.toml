@@ -1,0 +1,16 @@
+[package]
+name = "egui-cjk-font"
+version = "0.2.0"
+edition = "2024"
+publish = false
+description = "Cross-platform automatic CJK font loading for egui/eframe apps"
+license = "MIT"
+repository = "https://github.com/Keivry/egui-cjk-font"
+homepage = "https://github.com/Keivry/egui-cjk-font"
+keywords = ["egui", "font", "cjk", "chinese", "localization"]
+categories = ["gui", "internationalization"]
+
+[dependencies]
+egui = "=0.38.1"
+font-kit = "0.14"
+sys-locale = "0.3"

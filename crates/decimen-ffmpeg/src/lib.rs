@@ -4,61 +4,45 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 
 use anyhow::{Context, Result, anyhow, bail};
 
-// Although eugeneware publishes this asset under release tag b6.1.1, the
-// embedded executable identifies itself as FFmpeg 6.0. Pin what executes.
-pub const FFMPEG_VERSION: &str = "9.x fixed snapshots";
-
-#[derive(Debug, Clone, Copy)]
-pub enum Archive {
-    GzipExecutable,
-    ZipExecutable,
-    TarXz,
-}
+pub const FFMPEG_VERSION: &str = "9.0.3";
+pub const FFMPEG_BUILD: &str = "ffmpeg-builds-2";
 
 #[derive(Debug, Clone, Copy)]
 pub struct ReleaseAsset {
     pub target: &'static str,
-    pub url: &'static str,
     pub sha256: &'static str,
-    pub archive: Archive,
 }
 
-// Fixed, checksum-addressed GPL builds mirrored into this repository's own
-// prerelease. The original Martin-Riedl and BtbN provider archives are copied
-// byte-for-byte, so CI no longer depends on third-party URLs staying online.
-// None of these builds enable --enable-nonfree. Builds never consult the
-// system PATH: xtask verifies the archive, extracts it, and packaging places
-// this executable next to the app.
+impl ReleaseAsset {
+    pub fn url(&self) -> String {
+        format!(
+            "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/{FFMPEG_BUILD}/ffmpeg-{}.gz",
+            self.target
+        )
+    }
+}
+
+// Pin the compressed executable for each platform independently of the release metadata.
 pub const RELEASE_ASSETS: &[ReleaseAsset] = &[
     ReleaseAsset {
         target: "aarch64-apple-darwin",
-        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-macos-arm64.zip",
-        sha256: "15a432b28852067691481a9a91ecac3fba741c19cc00eff99fcf8a8135a85d20",
-        archive: Archive::ZipExecutable,
-    },
-    ReleaseAsset {
-        target: "x86_64-apple-darwin",
-        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-macos-x64.zip",
-        sha256: "6f0736d424b7426f8cbb7bba5c5448d94c976c138c669593b1f40ba534ed192f",
-        archive: Archive::ZipExecutable,
-    },
-    ReleaseAsset {
-        target: "x86_64-unknown-linux-gnu",
-        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-linux-x64.tar.xz",
-        sha256: "3feb3aa28724fea2ddf200dd51e578606d8d453b5585129cf59fc78fabbd3854",
-        archive: Archive::TarXz,
+        sha256: "0528d68fded1b11fb2f9da029d95518d9d6b0247a4fabebaa95f56de49866ad0",
     },
     ReleaseAsset {
         target: "aarch64-unknown-linux-gnu",
-        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-linux-arm64.tar.xz",
-        sha256: "9156eb6d9d7fc749bdc3deb9e9db5b7434c5beee5fee8bd7b9c8a06c951c815c",
-        archive: Archive::TarXz,
+        sha256: "bb4d377bc3414cf51fb16c048cf68a6958d0e6eec08931437d7bce094c0246b5",
+    },
+    ReleaseAsset {
+        target: "x86_64-apple-darwin",
+        sha256: "171d85b333e6e2a6c68702e001ac353e6bd11651813706db59f092acf0ce3d77",
     },
     ReleaseAsset {
         target: "x86_64-pc-windows-msvc",
-        url: "https://github.com/cnwxi/decimen-optical-transfer-rust-client/releases/download/ffmpeg-builds-1/ffmpeg-windows-x64.zip",
-        sha256: "c161229e3f27315f0749fb5e88ecf9f7773c713cf3c62a8228e56e57c75707c0",
-        archive: Archive::ZipExecutable,
+        sha256: "b5a883661edf5a53d65deb1d4593ba5e9415b8c2dd3a4b30b0386a8ac167cff2",
+    },
+    ReleaseAsset {
+        target: "x86_64-unknown-linux-gnu",
+        sha256: "e85fe849257f04d585fa4a6bac02385f4c1d7ea8fddbbc911e7245e30bd1e75b",
     },
 ];
 
@@ -99,12 +83,15 @@ pub fn bundled_candidates() -> Vec<PathBuf> {
         paths.push(dir.join(executable_name()));
         paths.push(dir.join("ffmpeg").join(executable_name()));
     }
-    paths.push(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../vendor/ffmpeg")
-            .join(std::env::consts::ARCH)
-            .join(executable_name()),
-    );
+    if let Ok(target) = host_target() {
+        paths.push(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../vendor/ffmpeg")
+                .join(FFMPEG_BUILD)
+                .join(target)
+                .join(executable_name()),
+        );
+    }
     paths
 }
 
