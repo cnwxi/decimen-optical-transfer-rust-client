@@ -143,12 +143,10 @@ cargo run -p xtask -- bundle --target x86_64-unknown-linux-gnu
 支持的发行目标：
 
 - `aarch64-apple-darwin`
-- `x86_64-apple-darwin`
 - `x86_64-unknown-linux-gnu`
-- `aarch64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-FFmpeg 提供以上五个目标的构建。客户端发布工作流构建其中的四个目标，不含 Linux arm64。
+FFmpeg 工作流还会为 Linux ARM64（`aarch64-unknown-linux-gnu`）构建编码器。
 在手动运行时勾选 `verify_only` 即可仅构建和测试，跳过标签创建和发布。
 
 ## 发布版本
@@ -161,7 +159,7 @@ git tag v26.12.24
 git push origin v26.12.24
 ```
 
-标签会触发四个平台的构建，并创建或更新对应的 GitHub Release。也可以在
+标签会触发以上三个客户端目标的构建，并创建或更新对应的 GitHub Release。也可以在
 Actions 中手动运行 `build-and-release-native-senders`：标签留空时，会从所选
 提交的 `Cargo.toml` 读取版本并生成标签（例如 `26.12.24` 对应
 `v26.12.24`）；标签尚不存在时，构建成功后会在该提交上自动创建标签和

@@ -135,12 +135,10 @@ cargo run -p xtask -- bundle --target x86_64-unknown-linux-gnu
 Supported release targets are:
 
 - `aarch64-apple-darwin`
-- `x86_64-apple-darwin`
 - `x86_64-unknown-linux-gnu`
-- `aarch64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-FFmpeg covers all five targets. Client CI builds four, excluding Linux arm64.
+The FFmpeg workflow also builds the encoder for Linux ARM64 (`aarch64-unknown-linux-gnu`).
 Select `verify_only` on a manual run to test packaging without creating a tag or release.
 
 ## Current fidelity and limits
