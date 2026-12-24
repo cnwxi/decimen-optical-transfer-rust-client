@@ -114,10 +114,6 @@ fn bundle(target: &str) -> Result<()> {
         root.join("THIRD_PARTY_NOTICES.md"),
         output.join("THIRD_PARTY_NOTICES.md"),
     )?;
-    fs::copy(
-        root.join("vendor/egui-cjk-font/LICENSE-MIT"),
-        output.join("LICENSE-egui-cjk-font.txt"),
-    )?;
     eprintln!(
         "bundled native sender and fixed FFmpeg {FFMPEG_VERSION} in {}",
         output.display()

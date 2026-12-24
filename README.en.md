@@ -12,7 +12,7 @@ The first native milestone provides:
 - the same systematic-carousel XOR fountain stream as the TypeScript sender;
 - fixed-mask, byte-mode QR generation and integer rasterization;
 - a native `egui` desktop window for live QR display;
-- system Chinese fonts via egui-cjk-font 0.2 adapted for egui 0.38.1;
+- system Chinese fonts loaded at startup;
 - the original 1, 2, 4 and 6-code layouts: live mode staggers cell updates, while
   video mode tiles the complete group into each video frame;
 - offline MP4 generation through a pinned, checksum-verified FFmpeg executable;
@@ -23,10 +23,10 @@ receiver at either the native live window or the generated MP4.
 
 ## Requirements
 
-- Rust 1.95 or newer
+- Rust 1.88 or newer
 - platform build tools required by `eframe`
-- a Chinese font such as Microsoft YaHei, PingFang SC or Noto Sans CJK SC
-- on Debian/Ubuntu, install `fonts-noto-cjk` for Chinese text and `libfontconfig1-dev libfreetype6-dev` for development
+- a Chinese font such as Microsoft YaHei, Heiti SC or Noto Sans CJK SC
+- on Debian/Ubuntu, install `fonts-noto-cjk` for Chinese text
 - network access **only while running `fetch-ffmpeg` or building a release**
 
 The application does not search `PATH` and does not use a system FFmpeg.

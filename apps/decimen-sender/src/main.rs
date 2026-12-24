@@ -584,7 +584,7 @@ impl SenderApp {
             return;
         };
         let max = ui.available_size() - Vec2::new(16.0, 16.0);
-        let texture_size = texture.resolution_vec2();
+        let texture_size = texture.size_vec2();
         let display_limit = self.settings.display_size as f32;
         let ratio = (max.x / texture_size.x)
             .min(max.y / texture_size.y)
@@ -606,7 +606,7 @@ impl SenderApp {
 }
 
 impl eframe::App for SenderApp {
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_live(ctx);
         self.poll_video();
         if self.live.is_some() {
@@ -615,13 +615,11 @@ impl eframe::App for SenderApp {
         if self.video.is_some() {
             ctx.request_repaint_after(Duration::from_millis(50));
         }
-    }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::Panel::left("controls")
+        egui::SidePanel::left("controls")
             .resizable(true)
-            .default_size(310.0)
-            .show(ui, |ui| {
+            .default_width(310.0)
+            .show(ctx, |ui| {
                 ui.heading("Decimen 原生发送端");
                 ui.label("兼容原版 decimen-optical-transfer 接收端 · 协议 v3");
                 ui.add_space(8.0);
@@ -711,7 +709,7 @@ impl eframe::App for SenderApp {
                 }
             });
 
-        egui::CentralPanel::default().show(ui, |ui| match self.settings.delivery {
+        egui::CentralPanel::default().show(ctx, |ui| match self.settings.delivery {
             Delivery::Live => self.ui_live(ui),
             Delivery::Video => {
                 ui.vertical_centered(|ui| {

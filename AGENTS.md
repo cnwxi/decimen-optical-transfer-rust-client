@@ -2,12 +2,12 @@
 
 ## 项目结构
 
-本仓库使用 Rust 2024 版，要求 Rust 1.95 或更高版本。原生发送端需兼容原版 Decimen 网页接收端。
+本仓库使用 Rust 2024 版，要求 Rust 1.88 或更高版本。原生发送端需兼容原版 Decimen 网页接收端。
 
 - `apps/decimen-sender/` 是基于 egui 的桌面应用，`apps/decimen-cli/` 提供命令行 MP4 导出工具。
 - `crates/decimen-core/` 负责文件封装、喷泉编码和协议帧处理，`crates/decimen-qr/` 负责二维码生成、布局和栅格化。
 - `crates/decimen-ffmpeg/` 管理固定版本的 FFmpeg 并调用它进行视频编码。`xtask/` 负责下载、校验和发行打包。
-- `vendor/egui-cjk-font/` 是适配 egui 0.38.1 的系统中文字体依赖。请勿提交 `vendor/ffmpeg/` 中下载的二进制文件或 `target/`、`dist/` 中的构建产物。
+- `apps/decimen-sender/src/fonts.rs` 负责加载系统中文字体。请勿提交 `vendor/ffmpeg/` 中下载的二进制文件或 `target/`、`dist/` 中的构建产物。
 
 ## 构建与运行
 

@@ -5,10 +5,6 @@ This application is licensed under AGPL-3.0-or-later.
 ## System fonts
 
 The app loads installed fonts at runtime. It bundles no CJK font files.
-The MIT-licensed [egui-cjk-font 0.2.0](https://crates.io/crates/egui-cjk-font/0.2.0)
-is patched in `vendor/egui-cjk-font` for egui 0.38.1, explicit Chinese UI
-language selection and font collection indices. See `LICENSE-egui-cjk-font.txt`
-in the release folder.
 
 ## FFmpeg and x264
 

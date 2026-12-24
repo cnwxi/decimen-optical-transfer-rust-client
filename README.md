@@ -11,7 +11,7 @@
 - 与原 TypeScript 发送端一致的 systematic-carousel XOR fountain 码流；
 - 固定掩码、byte mode 的 QR 生成和整数倍栅格化；
 - 使用 `egui` 的原生桌面界面和实时二维码显示；
-- 通过适配 egui 0.38.1 的 egui-cjk-font 0.2 加载系统中文字体；
+- 启动时直接加载系统中文字体；
 - 与原版一致的 1、2、4、6 码布局：实时模式错开刷新各个码面，视频模式把整组码写入同一个视频帧；
 - 通过固定版本、带 SHA-256 校验的 FFmpeg 离线生成 MP4；
 - 用于集成验证和自动化处理的原生命令行工具。
@@ -20,9 +20,9 @@
 
 ## 环境要求
 
-- Rust 1.95 或更高版本；
+- Rust 1.88 或更高版本；
 - `eframe` 在当前平台需要的构建工具；
-- 系统需有中文字体，如微软雅黑、苹方或 Noto Sans CJK SC。Debian/Ubuntu 可用 `sudo apt install fonts-noto-cjk` 安装，编译时还需 `libfontconfig1-dev libfreetype6-dev`；
+- 系统需有中文字体，如微软雅黑、华文黑体或 Noto Sans CJK SC。Debian/Ubuntu 可用 `sudo apt install fonts-noto-cjk` 安装；
 - 只有执行 `fetch-ffmpeg` 或构建发行包时需要网络。
 
 应用不会搜索系统 `PATH`，也不会调用外部安装的 FFmpeg。

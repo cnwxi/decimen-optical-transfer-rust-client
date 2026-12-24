@@ -95,9 +95,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - name: Install Linux font discovery libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev
       - name: Protocol compatibility tests
         run: cargo test --locked -p decimen-core -p decimen-qr
       - name: Fetch pinned FFmpeg
