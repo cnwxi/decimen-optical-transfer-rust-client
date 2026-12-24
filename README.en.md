@@ -77,6 +77,22 @@ Live mode uses the original display-size control and scales the complete grid
 to fit the window. Pixels/module is a file-export setting only and controls the
 module resolution written into a video.
 
+## Receive a file
+
+### Scan with a phone
+
+1. Open the [Decimen web receiver](https://decimen.app/receive/) in your phone’s browser. Tap **Start camera** and allow camera access.
+2. Point the camera at the live QR codes or the MP4 as it plays. Keep every code in view and hold the phone steady until the transfer finishes.
+
+### Use OBS Virtual Camera on a computer
+
+If the QR codes are on the same computer, OBS Studio can feed the screen directly to the web receiver without recording a video first.
+
+1. In OBS, add a Window Capture or Display Capture source and select the window or screen showing the sender or video player.
+2. Fit all QR codes and their white borders in the frame. Keep the receiver page out of the capture. Click **Start Virtual Camera**.
+3. Open the [Decimen web receiver](https://decimen.app/receive/), click **Start camera**, and allow camera access. Under **Receive settings**, select **OBS Virtual Camera** and check that the preview shows the codes.
+4. Start live transmission or play the MP4 from the beginning. Stop the virtual camera in OBS once the transfer finishes.
+
 ## Compatibility contract
 
 Compatibility is tested against values produced by the original TypeScript
